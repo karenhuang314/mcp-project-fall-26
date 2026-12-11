@@ -52,20 +52,37 @@ def call_tool(server_url, tool_name, arguments):
 
 def read_resource(server_url, resource_uri):
     """Read a text resource from an MCP server."""
-    # OPTIONAL TODO 9: read a text resource from the MCP server.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_read_resource.
-    # Hint 2: result.contents can contain multiple blocks. Join their text;
-    #         implement this text-extraction logic yourself.
-    # Hint 3: raise ValueError if the resource has no text to return.
-    raise NotImplementedError("TODO 9 (optional): fill in read_resource in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_read_resource(server_url, resource_uri)
+    )
+
+    text_parts = []
+    for block in result.contents or []:
+        text = getattr(block, "text", None)
+        if text:
+            text_parts.append(text)
+
+    if not text_parts:
+        raise ValueError(f"Resource '{resource_uri}' did not return text.")
+
+    return "\n".join(text_parts)
 
 
 def get_prompt(server_url, prompt_name, arguments=None):
     """Get a prompt from an MCP server and join its text messages."""
-    # OPTIONAL TODO 9: get a prompt from the MCP server.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_get_prompt;
-    #         pass {} when arguments is None.
-    # Hint 2: collect the text from each message in result.messages and join
-    #         the parts with a blank line.
-    # Hint 3: raise ValueError if the prompt has no text messages.
-    raise NotImplementedError("TODO 9 (optional): fill in get_prompt in mcp_client.py")
+    prompt_args = {} if arguments is None else arguments
+    result = async_helpers.run_async(
+        async_helpers.async_get_prompt(server_url, prompt_name, prompt_args)
+    )
+
+    message_parts = []
+    for message in result.messages or []:
+        content = getattr(message, "content", None)
+        text = getattr(content, "text", None)
+        if text:
+            message_parts.append(text)
+
+    if not message_parts:
+        raise ValueError(f"Prompt '{prompt_name}' did not return text.")
+
+    return "\n\n".join(message_parts)
