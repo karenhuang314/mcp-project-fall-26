@@ -28,15 +28,26 @@ def list_tools(server_url):
 
 def call_tool(server_url, tool_name, arguments):
     """Call one MCP tool and return its structured result or an error."""
-    # TODO 8: call the named MCP tool and return its result.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_call_tool,
-    #         passing server_url, tool_name and arguments.
-    # Hint 2: check result.is_error. The result content can have multiple
-    #         blocks, so implement a way to join their text for the error.
-    # Hint 3: prefer result.structured_content when it exists; otherwise join
-    #         text content and return it as {"result": ...}. Return failures as
-    #         {"error": ...}.
-    raise NotImplementedError("TODO 8: fill in call_tool in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_call_tool(server_url, tool_name, arguments)
+    )
+
+    text_parts = []
+    for block in result.content or []:
+        text = getattr(block, "text", None)
+        if text:
+            text_parts.append(text)
+    joined_text = "\n".join(text_parts)
+
+    if result.is_error:
+        if joined_text:
+            return {"error": joined_text}
+        return {"error": f"Tool '{tool_name}' failed."}
+
+    if result.structured_content is not None:
+        return result.structured_content
+
+    return {"result": joined_text}
 
 
 def read_resource(server_url, resource_uri):
